@@ -71,9 +71,9 @@ export async function crawlPage(url, options = {}) {
 
     await gotoWithRetry(page, url, { waitUntil: 'domcontentloaded', timeout: 30000 });
     // Wait for network to settle — but don't hang on sites with persistent connections
-    await page.waitForLoadState('networkidle').catch(() => {});
+    await page.waitForLoadState('networkidle').catch(() => { });
     if (wait > 0) await page.waitForTimeout(wait);
-    await page.evaluate(() => document.fonts.ready).catch(() => {});
+    await page.evaluate(() => document.fonts.ready).catch(() => { });
 
     // Capture CSS coverage after the page has settled.
     let cssCoverage = [];
@@ -98,6 +98,9 @@ export async function crawlPage(url, options = {}) {
     }
 
     const lightData = await extractPageData(page, ignore);
+    // Store raw HTML for clone command
+    lightData.pageHTML = lightData.pageHTML || '';
+    lightData.bodyHTML = lightData.bodyHTML || '';
     lightData.cssCoverage = cssCoverage;
     if (interactState) lightData.interactState = interactState;
 
@@ -124,8 +127,8 @@ export async function crawlPage(url, options = {}) {
       for (const link of internalLinks) {
         try {
           await gotoWithRetry(page, link, { waitUntil: 'domcontentloaded', timeout: 20000 });
-          await page.waitForLoadState('networkidle').catch(() => {});
-          await page.evaluate(() => document.fonts.ready).catch(() => {});
+          await page.waitForLoadState('networkidle').catch(() => { });
+          await page.evaluate(() => document.fonts.ready).catch(() => { });
           const pageData = await extractPageData(page);
           additionalPages.push({ url: link, data: pageData });
           try {
@@ -150,8 +153,8 @@ export async function crawlPage(url, options = {}) {
       });
       const darkPage = await darkContext.newPage();
       await gotoWithRetry(darkPage, url, { waitUntil: 'domcontentloaded', timeout: 30000 });
-      await darkPage.waitForLoadState('networkidle').catch(() => {});
-      await darkPage.evaluate(() => document.fonts.ready).catch(() => {});
+      await darkPage.waitForLoadState('networkidle').catch(() => { });
+      await darkPage.evaluate(() => document.fonts.ready).catch(() => { });
       darkData = await extractPageData(darkPage);
       await darkContext.close();
     } else {
@@ -288,11 +291,11 @@ async function runInteractionPass(page) {
       await page.evaluate((step) => {
         const h = document.body.scrollHeight;
         window.scrollTo(0, (h * step) / 4);
-      }, i).catch(() => {});
+      }, i).catch(() => { });
       await page.waitForTimeout(300);
-      await page.waitForLoadState('networkidle', { timeout: 2000 }).catch(() => {});
+      await page.waitForLoadState('networkidle', { timeout: 2000 }).catch(() => { });
     }
-    await page.evaluate(() => window.scrollTo(0, 0)).catch(() => {});
+    await page.evaluate(() => window.scrollTo(0, 0)).catch(() => { });
     await page.waitForTimeout(200);
     state.scrollSettled = true;
   } catch { /* ignore */ }
@@ -379,7 +382,7 @@ async function runInteractionPass(page) {
           state.modals.push({ trigger: txt.slice(0, 60), snapshot });
           triggered = true;
         }
-        await page.keyboard.press('Escape').catch(() => {});
+        await page.keyboard.press('Escape').catch(() => { });
         await page.waitForTimeout(200);
       } catch { /* ignore */ }
     }
@@ -642,7 +645,7 @@ async function extractPageData(page, ignoreSelectors) {
               for (const inr of rule.cssRules) {
                 if (inr.selectorText) inner.push(inr.selectorText);
               }
-            } catch {}
+            } catch { }
             results.containerQueries.push({
               condition: rule.conditionText || rule.containerQuery || '',
               selectorText: inner.join(', '),
@@ -810,7 +813,7 @@ async function extractPageData(page, ignoreSelectors) {
           }
         } catch { /* cross-origin — already tracked */ }
       }
-    } catch {}
+    } catch { }
     for (const link of document.querySelectorAll('link[href*="fonts.googleapis.com"]')) {
       results.fontData.googleFontsLinks.push(link.href);
     }
@@ -838,6 +841,10 @@ async function extractPageData(page, ignoreSelectors) {
         classList: Array.from(img.classList).join(' '),
       });
     }
+
+    // Capture full page HTML for clone feature
+    results.pageHTML = document.documentElement.outerHTML;
+    results.bodyHTML = document.body.innerHTML;
 
     return results;
   }, { maxElements: MAX_ELEMENTS, ignoreSelectors: ignoreSelectors || [] });

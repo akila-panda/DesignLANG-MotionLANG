@@ -101,7 +101,7 @@ program
     }
 
     const prefix = opts.name || nameFromUrl(url);
-    const outDir = resolve(merged.out);
+    const outDir = resolve(join(merged.out, prefix));
 
     const jsonMode = opts.json || opts.jsonPretty;
     const startTime = Date.now();
@@ -605,7 +605,7 @@ program
       const design = await extractDesignLanguage(url);
       spinner.text = 'Generating Next.js project...';
 
-      const result = generateClone(design, resolve(opts.out));
+      const result = await generateClone(design, resolve(join(opts.out, nameFromUrl(url))), url);
 
       spinner.succeed('Clone generated!');
       console.log('');

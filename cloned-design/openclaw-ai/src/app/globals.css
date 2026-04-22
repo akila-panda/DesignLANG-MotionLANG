@@ -1,0 +1,17 @@
+:root {
+  --color-primary:    #f0f4ff;
+  --color-secondary:  #8892b0;
+  --color-accent:     #00e5cc;
+  --color-background: #050810;
+  --color-foreground: #ffffff;
+  --color-neutral-1: #ffffff;
+  --color-neutral-2: #000000;
+  --font-sans: 'Satoshi', system-ui, sans-serif;
+  --font-mono: 'SF Mono', monospace;
+  --radius:    8px;
+  --shadow:    0 4px 6px rgba(0,0,0,0.1);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+img, svg, video { max-width: 100%; display: block; }
+a { color: inherit; }
+button { cursor: pointer; }
